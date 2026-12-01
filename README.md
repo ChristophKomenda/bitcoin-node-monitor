@@ -68,3 +68,24 @@ Sponsorship is voluntary and helps support sustainable,
 local-first open-source development.
 
 <!-- github-sponsors:end -->
+
+
+## Native Home Assistant Companion
+
+An optional experimental native integration complements
+the existing Bitcoin Node Monitor application.
+
+- MQTT-based automatic discovery
+- Monitor heartbeat and freshness diagnostics
+- Versioned companion protocol
+- RPC warmup detection
+- Multiple monitor configuration support
+- English and German translations
+- HACS-compatible installation structure
+
+All existing MQTT telemetry entities remain unchanged.
+The companion is strictly read-only.
+
+[Companion installation guide](docs/home-assistant-companion.md)
+
+Public HACS inclusion and runtime validation are pending.

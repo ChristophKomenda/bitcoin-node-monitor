@@ -1,0 +1,20 @@
+{
+  "domain": "bitcoin_node_monitor",
+  "name": "Bitcoin Node Monitor",
+  "codeowners": [
+    "@ChristophKomenda"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "mqtt"
+  ],
+  "documentation": "https://github.com/ChristophKomenda/bitcoin-node-monitor",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/ChristophKomenda/bitcoin-node-monitor/issues",
+  "mqtt": [
+    "bitcoin_node_monitor/+/companion/heartbeat"
+  ],
+  "requirements": [],
+  "version": "0.1.0"
+}

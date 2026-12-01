@@ -6,6 +6,7 @@ import signal
 import threading
 import time
 import urllib.request
+import urllib.error
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -15,6 +16,36 @@ STOP = threading.Event()
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
+
+
+class RPCStarting(RuntimeError):
+    """Bitcoin Core reports expected RPC warmup."""
+
+
+def parse_rpc_response(raw):
+    """Validate a bounded JSON-RPC response without exposing secrets."""
+    if len(raw) > 2_000_000:
+        raise ValueError("RPC response too large")
+
+    data = json.loads(raw)
+
+    if not isinstance(data, dict) or data.get("id") != "monitor":
+        raise ValueError("Invalid RPC response")
+
+    error = data.get("error")
+
+    if (
+        isinstance(error, dict)
+        and type(error.get("code")) is int
+        and error["code"] == -28
+    ):
+        raise RPCStarting("Bitcoin Core RPC warming up")
+
+    if error is not None or "result" not in data:
+        raise ValueError("RPC response error")
+
+    return data["result"]
+
 
 class RPC:
     def __init__(self, options):
@@ -33,11 +64,18 @@ class RPC:
         if method not in METHODS:
             raise ValueError('RPC method not allowed')
         request = urllib.request.Request(self.url, json.dumps({'jsonrpc':'1.0','id':'monitor','method':method,'params':[]}).encode(), {'Authorization':self.auth,'Content-Type':'application/json'})
-        with self.opener.open(request, timeout=10) as response:
-            data = json.loads(response.read(2_000_001))
-        if data.get('error') is not None or data.get('id') != 'monitor':
-            raise ValueError('RPC response error')
-        return data['result']
+        try:
+            with self.opener.open(request, timeout=10) as response:
+                return parse_rpc_response(
+                    response.read(2_000_001)
+                )
+        except urllib.error.HTTPError as exc:
+            with exc:
+                if exc.code == 500:
+                    # Only explicit JSON-RPC warmup is expected.
+                    # Never accept a successful result from HTTP 500.
+                    parse_rpc_response(exc.read(2_000_001))
+            raise ValueError("RPC HTTP error") from exc
 
 SENSORS = {
     'blocks': ('Block Height', None), 'headers': ('Header Height', None),
@@ -80,6 +118,39 @@ def send(client, topic, payload):
     info.wait_for_publish(timeout=10)
     if not info.is_published(): raise RuntimeError('MQTT publication failed')
 
+
+def companion_heartbeat(client, node, status, count, interval):
+    """Publish non-retained diagnostics without disrupting telemetry."""
+    try:
+        payload = {
+            "protocol": 1,
+            "device_id": node,
+            "node_status": status,
+            "sensor_count": count,
+            "interval": interval,
+        }
+
+        info = client.publish(
+            f"bitcoin_node_monitor/{node}/companion/heartbeat",
+            json.dumps(payload, separators=(",", ":")),
+            qos=1,
+            retain=False,
+        )
+
+        info.wait_for_publish(timeout=5)
+
+        if not info.is_published():
+            raise RuntimeError("Heartbeat not acknowledged")
+
+    except Exception as exc:
+        # Never log credentials, URLs or response contents.
+        print(
+            "Companion heartbeat unavailable: "
+            + type(exc).__name__,
+            flush=True,
+        )
+
+
 def main():
     import paho.mqtt.client as mqtt
     o=json.loads(Path('/data/options.json').read_text())
@@ -114,10 +185,29 @@ def main():
                 try:
                     state, previous=snapshot(rpc,previous,time.monotonic(),int(o['stall_minutes']))
                     payload=json.dumps(state,allow_nan=False)
+                except RPCStarting:
+                    previous = {}
+                    send(client, base+'/availability', 'offline')
+                    companion_heartbeat(
+                        client, node, 'starting', 0, interval
+                    )
+                    print('Bitcoin Core RPC warming up', flush=True)
                 except Exception as exc:
-                    previous={}; send(client,base+'/availability','offline'); print('RPC unavailable: '+type(exc).__name__,flush=True)
+                    previous = {}
+                    send(client, base+'/availability', 'offline')
+                    companion_heartbeat(
+                        client, node, 'error', 0, interval
+                    )
+                    print(
+                        'RPC unavailable: ' + type(exc).__name__,
+                        flush=True,
+                    )
                 else:
-                    send(client,base+'/state',payload); send(client,base+'/availability','online')
+                    send(client, base+'/state', payload)
+                    send(client, base+'/availability', 'online')
+                    companion_heartbeat(
+                        client, node, 'running', len(state), interval
+                    )
                 STOP.wait(interval)
         except Exception as exc:
             print('Monitoring transport unavailable: '+type(exc).__name__,flush=True)

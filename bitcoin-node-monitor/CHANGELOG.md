@@ -1,3 +1,11 @@
+## 0.1.0-alpha.3
+
+- Add optional native Home Assistant companion heartbeat.
+- Distinguish RPC warmup from other RPC failures.
+- Preserve all 19 existing MQTT discovery entities.
+- Preserve restricted RPC methods and secure transport settings.
+- Add companion and RPC response regression tests.
+
 # 0.1.0-alpha.2
 
 - Add native Home Assistant OS app icon and logo.
