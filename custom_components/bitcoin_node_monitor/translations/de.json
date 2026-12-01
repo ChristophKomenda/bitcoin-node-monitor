@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Bitcoin-Monitor verbinden",
+        "description": "Gib die node_id aus der Monitor-Konfiguration ein. Standard: bitcoin.",
+        "data": {
+          "device_id": "Geräte-ID",
+          "name": "Companion-Name"
+        }
+      },
+      "confirm": {
+        "title": "Bitcoin Node Monitor erkannt",
+        "description": "Füge den erkannten Bitcoin-Monitoren hinzu.",
+        "data": {
+          "name": "Companion-Name"
+        }
+      }
+    },
+    "error": {
+      "invalid_device_id": "Ungültige Geräte-ID."
+    },
+    "abort": {
+      "already_configured": "Gerät ist bereits eingerichtet.",
+      "already_in_progress": "Einrichtung läuft bereits.",
+      "invalid_discovery": "Ungültige Discovery-Nachricht."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "protocol_version": {
+        "name": "Monitor-Protokoll"
+      },
+      "sensor_count": {
+        "name": "Anzahl Telemetriewerte"
+      },
+      "last_heartbeat": {
+        "name": "Letzter Heartbeat"
+      },
+      "node_status": {
+        "name": "RPC-Betriebszustand"
+      }
+    },
+    "binary_sensor": {
+      "heartbeat": {
+        "name": "Monitor-Heartbeat"
+      }
+    }
+  }
+}
