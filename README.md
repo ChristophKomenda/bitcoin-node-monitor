@@ -9,6 +9,17 @@ No bundled blockchain, wallet, mining, Docker socket or node lifecycle managemen
 
 [![Add repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FChristophKomenda%2Fbitcoin-node-monitor)
 
+<!-- ux-guided-entry -->
+## Is this the right project for you?
+
+| Your situation | Recommended path |
+| --- | --- |
+| Existing Bitcoin Core node and HAOS | [Getting started](#getting-started) |
+| Need to deploy a node first | [Bitcoin Pi Node](https://github.com/ChristophKomenda/bitcoin-pi-node) |
+| Working host-side MQTT publisher | Keep it unless you need this separate workflow |
+
+**First success:** Confirm fresh block height and synchronization readings using restricted RPC credentials. This app is experimental and does not manage wallets, mining or node lifecycle.
+
 ## At a glance
 
 | Feature | Status |
