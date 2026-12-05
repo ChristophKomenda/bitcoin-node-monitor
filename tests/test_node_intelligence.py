@@ -165,7 +165,7 @@ class IntelligenceTests(unittest.TestCase):
         extended = dict(product.configs("test", "homeassistant", 180, intelligence=True))
 
         self.assertEqual(
-            len(extended), len(legacy) + 12
+            len(extended), len(legacy) + 19
         )
 
         for topic, config in legacy.items():
@@ -202,9 +202,9 @@ class IntelligenceTests(unittest.TestCase):
         state, _ = product.snapshot(Fake(), {}, 100, 30)
 
         self.assertEqual(
-            set(product.INTELLIGENCE_SENSORS)
+            (set(product.INTELLIGENCE_SENSORS) - set(product.HISTORY_SENSORS))
             & set(state),
-            set(product.INTELLIGENCE_SENSORS),
+            (set(product.INTELLIGENCE_SENSORS) - set(product.HISTORY_SENSORS)),
         )
 
 

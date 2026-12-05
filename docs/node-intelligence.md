@@ -87,3 +87,62 @@ No synchronization completion-time estimate is provided.
 No new RPC methods, external services or dependencies.
 
 Physical runtime validation remains pending.
+
+
+## Historical Intelligence
+
+Optional SQLite-based observation history.
+
+Set history_enabled: true in the app options.
+
+History is disabled by default.
+
+### Diagnostic entities
+
+| Entity | Purpose |
+| --- | --- |
+| Historical Observation Quality | Disabled, learning, baseline_ready or unavailable |
+| Historical Observation Count | Recorded samples during the last 24 hours |
+| RPC Collection Duration | Measured collection duration in milliseconds |
+| RPC Collection Baseline | Median of up to 120 prior compatible observations |
+| RPC Performance Assessment | Advisory comparison with the learned baseline |
+| Observed Peer Connectivity | Percentage of recorded samples with peers |
+| Observed Health Recoveries | Observed attention-to-normal transitions |
+
+The local publisher measures the four RPC command calls.
+The remote monitor measures its complete snapshot collection.
+
+These measurements are not individual RPC round-trip latency.
+
+The baseline requires 20 prior observations and excludes
+the current sample. Initial synchronization and normal
+operation are evaluated separately.
+
+Peer connectivity is sample-based and does not establish
+network uptime. Missing observations are not failures.
+
+Recoveries are inferred only between consecutive recorded
+health observations no more than five minutes apart.
+
+### Persistence boundaries
+
+- Seven-day observation retention.
+- Maximum 50,000 rows per database.
+- Aggregated connectivity and recovery metrics cover 24 hours.
+- Separate node identity and chain histories.
+- No credentials or RPC URLs stored.
+- Local database errors do not interrupt normal telemetry.
+- Storage free-space history is recorded only when available.
+- Disabling history stops new observations but does not erase
+  the existing database.
+- Row limits do not guarantee an exact database file size.
+
+This feature does not introduce new RPC methods, external
+services, automatic node actions or Python dependencies.
+
+Synchronization ETA and historical trend visualization
+remain future product features.
+
+Production persistence, filesystem permissions, read-only
+container deployment and multi-node runtime validation
+remain separate release gates.
