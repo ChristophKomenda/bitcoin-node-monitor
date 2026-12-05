@@ -13,6 +13,147 @@ from urllib.parse import urlsplit
 METHODS = frozenset(('getblockchaininfo', 'getnetworkinfo', 'getnettotals', 'uptime'))
 STOP = threading.Event()
 
+
+INTELLIGENCE_SENSORS = {
+    "intelligence_health": "Node Health",
+    "intelligence_sync": "Synchronization Status",
+    "intelligence_backlog": "Block Backlog",
+    "intelligence_peers": "Peer Health",
+    "intelligence_evidence": "Diagnostic Evidence",
+    "intelligence_action": "Recommended Action",
+}
+
+
+def evaluate_intelligence(state, *, local_storage=False):
+    """Evaluate observed telemetry without inferring root causes."""
+    blocks = state.get("blocks")
+    headers = state.get("headers")
+    peers = state.get("peers")
+    ibd = state.get("initial_download")
+
+    def valid_count(value):
+        return type(value) is int and value >= 0
+
+    backlog = None
+    if valid_count(blocks) and valid_count(headers):
+        if headers >= blocks:
+            backlog = headers - blocks
+
+    if backlog is None or type(ibd) is not bool:
+        sync = "unknown"
+    elif ibd and state.get("sync_stalled") is True:
+        sync = "observed_stall"
+    elif ibd:
+        sync = "initial_sync"
+    elif state.get("synchronized") is True:
+        sync = "synchronized"
+    else:
+        sync = "catching_up"
+
+    if not valid_count(peers):
+        peer_health = "unknown"
+    elif peers == 0:
+        peer_health = "disconnected"
+    else:
+        peer_health = "connected"
+
+    evidence = [
+        f"sync={sync}",
+        f"peers={peer_health}",
+    ]
+
+    storage_low = False
+    storage_unknown = False
+
+    if local_storage:
+        storage = state.get("low_storage")
+
+        if storage is True:
+            storage_low = True
+            evidence.append("storage=low")
+        elif storage is False:
+            evidence.append("storage=within_threshold")
+        else:
+            storage_unknown = True
+            evidence.append("storage=unknown")
+
+    if storage_low:
+        health = "attention"
+        action = "Review available node storage."
+
+    elif peer_health == "disconnected":
+        health = "attention"
+        action = "Review node connectivity and peer settings."
+
+    elif sync == "observed_stall":
+        health = "attention"
+        action = "Review sync progress, resources and connectivity."
+
+    elif (
+        sync == "unknown"
+        or peer_health == "unknown"
+        or storage_unknown
+    ):
+        health = "unknown"
+        action = "Verify missing or inconsistent telemetry."
+
+    elif sync in ("initial_sync", "catching_up"):
+        health = "syncing"
+        action = "Observe synchronization progress."
+
+    else:
+        health = "no_issue_observed"
+        action = "No immediate action indicated by current telemetry."
+
+    return {
+        "intelligence_health": health,
+        "intelligence_sync": sync,
+        "intelligence_backlog": backlog,
+        "intelligence_peers": peer_health,
+        "intelligence_evidence": "; ".join(evidence),
+        "intelligence_action": action,
+    }
+
+
+def intelligence_configs(
+    discovery_prefix,
+    device_id,
+    device,
+    state_topic,
+    availability_topic,
+    expiry,
+):
+    """Create additive MQTT Discovery entities."""
+    for key, name in INTELLIGENCE_SENSORS.items():
+        template = (
+            "{{ value_json."
+            + key
+            + " if value_json."
+            + key
+            + " is defined and value_json."
+            + key
+            + " is not none else 'unknown' }}"
+        )
+
+        config = {
+            "name": name,
+            "unique_id": f"{device_id}_{key}",
+            "state_topic": state_topic,
+            "availability_topic": availability_topic,
+            "value_template": template,
+            "expire_after": expiry,
+            "device": device,
+            "entity_category": "diagnostic",
+        }
+
+        topic = (
+            f"{discovery_prefix}/sensor/"
+            f"{device_id}/{key}/config"
+        )
+
+        yield topic, config
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -98,9 +239,10 @@ def snapshot(rpc, previous, now, stall_minutes):
     duration = (now-last)/60 if ibd else 0
     peers = int(n['connections'])
     state = dict(blocks=blocks, headers=headers, verification_progress=round(float(c['verificationprogress'])*100,4), peers=peers, inbound=int(n['connections_in']), outbound=int(n['connections_out']), disk_gib=round(int(c['size_on_disk'])/2**30,3), prune_height=c.get('pruneheight'), chain=c['chain'], version=n['subversion'], uptime_seconds=int(uptime), bytes_received_gib=round(int(t['totalbytesrecv'])/2**30,4), bytes_sent_gib=round(int(t['totalbytessent'])/2**30,4), initial_download=ibd, pruned=bool(c['pruned']), synchronized=not ibd and blocks>0 and 0<=headers-blocks<=1, no_peers=peers==0, sync_stalled_minutes=round(duration,1), sync_stalled=ibd and duration>=stall_minutes)
+    state.update(evaluate_intelligence(state))
     return state, dict(blocks=blocks, chain=c['chain'], last=last)
 
-def configs(node, prefix, expiry):
+def configs(node, prefix, expiry, *, intelligence=False):
     base = 'bitcoin_node_monitor/'+node
     device = {'identifiers':['bitcoin_node_monitor_'+node], 'name':'Bitcoin Node Monitor '+node, 'manufacturer':'Community','model':'Bitcoin Core'}
     for kind, fields in [('sensor',SENSORS),('binary_sensor',BINARY)]:
@@ -112,6 +254,17 @@ def configs(node, prefix, expiry):
             if key=='uptime_seconds': cfg['device_class']='duration'
             if key in ('no_peers','sync_stalled'): cfg['device_class']='problem'
             yield f'{prefix}/{kind}/bitcoin_node_monitor_{node}/{key}/config', cfg
+
+    if intelligence:
+        yield from intelligence_configs(
+            prefix,
+            "bitcoin_node_monitor_" + node,
+            device,
+            base + "/state",
+            base + "/availability",
+            expiry,
+        )
+
 
 def send(client, topic, payload):
     info=client.publish(topic,payload,qos=1,retain=True)
@@ -181,7 +334,7 @@ def main():
             while not STOP.is_set() and ready.is_set():
                 if refresh.is_set():
                     refresh.clear()
-                    for topic,cfg in configs(node,prefix,max(180,interval*3+60)): send(client,topic,json.dumps(cfg))
+                    for topic,cfg in configs(node,prefix,max(180,interval*3+60), intelligence=True): send(client,topic,json.dumps(cfg))
                 try:
                     state, previous=snapshot(rpc,previous,time.monotonic(),int(o['stall_minutes']))
                     payload=json.dumps(state,allow_nan=False)

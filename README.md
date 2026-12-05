@@ -9,6 +9,19 @@ No bundled blockchain, wallet, mining, Docker socket or node lifecycle managemen
 
 [![Add repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FChristophKomenda%2Fbitcoin-node-monitor)
 
+## Remote Node Intelligence
+
+**See. Understand. Act.**
+
+Experimental intelligence features under development
+for v0.2.0-beta.1:
+
+- Understand node health and synchronization.
+- Inspect peer connectivity and diagnostic evidence.
+- Evaluate context-specific advisory recommendations.
+
+[Explore Node Intelligence](docs/node-intelligence.md)
+
 <!-- ux-guided-entry -->
 ## Is this the right project for you?
 
