@@ -23,6 +23,7 @@ options:
   discovery_prefix: homeassistant
   poll_interval: 60
   stall_minutes: 30
+  history_enabled: false
 schema:
   node_id: str
   rpc_url: str
@@ -38,3 +39,4 @@ schema:
   discovery_prefix: str
   poll_interval: int(15,3600)
   stall_minutes: int(1,1440)
+  history_enabled: bool

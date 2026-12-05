@@ -242,6 +242,285 @@ def evaluate_sync_intelligence(
     return result, current
 
 
+
+HISTORY_SENSORS = {
+    "intelligence_history_quality": "Historical Observation Quality",
+    "intelligence_history_samples": "Historical Observation Count",
+    "intelligence_rpc_collection_ms": "RPC Collection Duration",
+    "intelligence_rpc_baseline_ms": "RPC Collection Baseline",
+    "intelligence_rpc_assessment": "RPC Performance Assessment",
+    "intelligence_peer_connected_pct": "Observed Peer Connectivity",
+    "intelligence_recoveries": "Observed Health Recoveries",
+}
+
+INTELLIGENCE_SENSORS.update(HISTORY_SENSORS)
+
+
+def history_defaults(quality="disabled"):
+    return {
+        "intelligence_history_quality": quality,
+        "intelligence_history_samples": None,
+        "intelligence_rpc_collection_ms": None,
+        "intelligence_rpc_baseline_ms": None,
+        "intelligence_rpc_assessment": "unknown",
+        "intelligence_peer_connected_pct": None,
+        "intelligence_recoveries": None,
+    }
+
+
+def record_history(
+    path,
+    identity,
+    state,
+    now,
+    collection_ms,
+    retention_days=7,
+    max_samples=50000,
+):
+    """Persist bounded observations and derive advisory metrics."""
+    import math
+    import sqlite3
+    import statistics
+
+    result = history_defaults("unknown")
+
+    def valid_number(value):
+        return (
+            type(value) in (int, float)
+            and abs(value) <= 1e15
+            and math.isfinite(value)
+        )
+
+    def valid_count(value):
+        return (
+            type(value) is int
+            and 0 <= value <= 10**12
+        )
+
+    if not (
+        isinstance(identity, str)
+        and 1 <= len(identity) <= 128
+        and valid_number(now)
+        and now >= 0
+        and valid_number(collection_ms)
+        and collection_ms >= 0
+        and type(retention_days) is int
+        and 1 <= retention_days <= 30
+        and type(max_samples) is int
+        and 60 <= max_samples <= 50000
+    ):
+        return result
+
+    chain = state.get("chain")
+    blocks = state.get("blocks")
+    peers = state.get("peers")
+    health = state.get("intelligence_health")
+    ibd = state.get("initial_download")
+
+    if not (
+        isinstance(chain, str)
+        and 1 <= len(chain) <= 32
+        and valid_count(blocks)
+        and valid_count(peers)
+        and type(ibd) is bool
+        and health in (
+            "attention",
+            "syncing",
+            "unknown",
+            "no_issue_observed",
+        )
+    ):
+        return result
+
+    storage = state.get("storage_free_gib")
+
+    if not valid_number(storage) or storage < 0:
+        storage = None
+
+    path = Path(path)
+    connection = None
+
+    try:
+        path.parent.mkdir(
+            parents=True,
+            exist_ok=True,
+            mode=0o700,
+        )
+
+        connection = sqlite3.connect(
+            path,
+            timeout=2,
+        )
+
+        with connection:
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS node_observations_v1 (
+                    identity TEXT NOT NULL,
+                    chain TEXT NOT NULL,
+                    observed_at REAL NOT NULL,
+                    blocks INTEGER NOT NULL,
+                    peers INTEGER NOT NULL,
+                    health TEXT NOT NULL,
+                    ibd INTEGER NOT NULL,
+                    collection_ms REAL NOT NULL,
+                    storage_free_gib REAL,
+                    recovery INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY (
+                        identity, chain, observed_at
+                    )
+                )
+            """)
+
+            connection.execute("""
+                DELETE FROM node_observations_v1
+                WHERE observed_at < ?
+            """, (now - retention_days * 86400,))
+
+            previous = connection.execute("""
+                SELECT observed_at, health
+                FROM node_observations_v1
+                WHERE identity = ?
+                  AND chain = ?
+                ORDER BY observed_at DESC
+                LIMIT 1
+            """, (identity, chain)).fetchone()
+
+            # Do not infer recovery after a long gap,
+            # clock regression or duplicate observation.
+            recovery = int(
+                previous is not None
+                and 0 < now - previous[0] <= 300
+                and previous[1] == "attention"
+                and health in (
+                    "syncing",
+                    "no_issue_observed",
+                )
+            )
+
+            # The baseline excludes the current sample.
+            baseline_values = connection.execute("""
+                SELECT collection_ms
+                FROM node_observations_v1
+                WHERE identity = ?
+                  AND chain = ?
+                  AND ibd = ?
+                  AND observed_at >= ?
+                  AND observed_at < ?
+                ORDER BY observed_at DESC
+                LIMIT 120
+            """, (
+                identity,
+                chain,
+                int(ibd),
+                now - 86400,
+                now,
+            )).fetchall()
+
+            connection.execute("""
+                INSERT OR IGNORE INTO node_observations_v1 (
+                    identity,
+                    chain,
+                    observed_at,
+                    blocks,
+                    peers,
+                    health,
+                    ibd,
+                    collection_ms,
+                    storage_free_gib,
+                    recovery
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                identity,
+                chain,
+                now,
+                blocks,
+                peers,
+                health,
+                int(ibd),
+                collection_ms,
+                storage,
+                recovery,
+            ))
+
+            # Bound total database rows.
+            connection.execute("""
+                DELETE FROM node_observations_v1
+                WHERE rowid IN (
+                    SELECT rowid
+                    FROM node_observations_v1
+                    ORDER BY observed_at DESC, rowid DESC
+                    LIMIT -1 OFFSET ?
+                )
+            """, (max_samples,))
+
+            aggregate = connection.execute("""
+                SELECT
+                    COUNT(*),
+                    SUM(CASE WHEN peers > 0 THEN 1 ELSE 0 END),
+                    SUM(recovery)
+                FROM node_observations_v1
+                WHERE identity = ?
+                  AND chain = ?
+                  AND observed_at >= ?
+                  AND observed_at <= ?
+            """, (
+                identity,
+                chain,
+                now - 86400,
+                now,
+            )).fetchone()
+
+        samples, connected, recoveries = aggregate
+
+        result.update({
+            "intelligence_history_quality": "learning",
+            "intelligence_history_samples": samples,
+            "intelligence_rpc_collection_ms": round(
+                collection_ms, 2
+            ),
+            "intelligence_rpc_assessment": "learning",
+            "intelligence_peer_connected_pct": (
+                round(connected * 100 / samples, 2)
+                if samples else None
+            ),
+            "intelligence_recoveries": recoveries or 0,
+        })
+
+        if len(baseline_values) >= 20:
+            baseline = statistics.median(
+                item[0] for item in baseline_values
+            )
+
+            result["intelligence_history_quality"] = (
+                "baseline_ready"
+            )
+
+            result["intelligence_rpc_baseline_ms"] = round(
+                baseline, 2
+            )
+
+            threshold = max(
+                baseline * 3,
+                baseline + 250,
+            )
+
+            result["intelligence_rpc_assessment"] = (
+                "elevated_duration"
+                if collection_ms > threshold
+                else "within_baseline"
+            )
+
+        return result
+
+    except (sqlite3.Error, OSError):
+        # Optional history must not interrupt telemetry.
+        return history_defaults("unavailable")
+
+    finally:
+        if connection is not None:
+            connection.close()
+
+
 def evaluate_intelligence(state, *, local_storage=False):
     """Evaluate observed telemetry without inferring root causes."""
     blocks = state.get("blocks")
@@ -375,6 +654,16 @@ def intelligence_configs(
 
         if key == "intelligence_observation_minutes":
             config["unit_of_measurement"] = "min"
+            config["state_class"] = "measurement"
+
+        history_units = {
+            "intelligence_rpc_collection_ms": "ms",
+            "intelligence_rpc_baseline_ms": "ms",
+            "intelligence_peer_connected_pct": "%",
+        }
+
+        if key in history_units:
+            config["unit_of_measurement"] = history_units[key]
             config["state_class"] = "measurement"
 
         yield topic, config
@@ -578,11 +867,29 @@ def main():
                     refresh.clear()
                     for topic,cfg in configs(node,prefix,max(180,interval*3+60), intelligence=True): send(client,topic,json.dumps(cfg))
                 try:
+                    collection_started = time.monotonic()
                     state, previous=snapshot(
                         rpc, previous, time.monotonic(),
                         int(o["stall_minutes"]),
                         max_gap=max(300, interval * 3),
                     )
+                    collection_ms = (
+                        time.monotonic() - collection_started
+                    ) * 1000
+
+                    history = history_defaults()
+
+                    if o.get("history_enabled") is True:
+                        history = record_history(
+                            Path("/data/node-intelligence-history.sqlite3"),
+                            node,
+                            state,
+                            time.time(),
+                            collection_ms,
+                        )
+
+                    state.update(history)
+
                     payload=json.dumps(state,allow_nan=False)
                 except RPCStarting:
                     previous = {}
