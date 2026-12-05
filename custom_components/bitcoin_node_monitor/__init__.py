@@ -12,6 +12,25 @@ from .const import DOMAIN, CONF_DEVICE_ID, PLATFORMS
 from .protocol import parse_heartbeat
 
 
+
+async def async_setup(hass, config):
+    """Register native dashboard resources once."""
+    from pathlib import Path
+    from homeassistant.components.http import StaticPathConfig
+    from .native_dashboard import async_register_commands
+
+    await hass.http.async_register_static_paths([
+        StaticPathConfig(
+            f"/{DOMAIN}/strategy.js",
+            str(Path(__file__).with_name("strategy.js")),
+            False,
+        ),
+    ])
+
+    async_register_commands(hass)
+    return True
+
+
 async def async_setup_entry(hass, entry):
     """Connect to the configured MQTT integration."""
 

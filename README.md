@@ -22,6 +22,16 @@ for v0.2.0-beta.1:
 
 [Explore Node Intelligence](docs/node-intelligence.md)
 
+## Native Remote Node Intelligence dashboard
+
+**See. Understand. Act.**
+
+Explore synchronization, diagnostic evidence,
+historical observations and advisory recommendations
+through a native Home Assistant dashboard.
+
+[Experimental dashboard setup](docs/native-dashboard.md)
+
 <!-- ux-guided-entry -->
 ## Is this the right project for you?
 
