@@ -1,3 +1,15 @@
+## 0.2.0-beta.1
+
+- Introduce Remote Node Intelligence.
+- Adaptive synchronization assessment.
+- Optional bounded historical observations.
+- Native Home Assistant dashboard strategy.
+- Persistence and observation continuity hardening.
+- Existing MQTT discovery identities preserved.
+- No additional runtime dependencies or RPC methods.
+
+Beta release. Full HAOS runtime validation remains pending.
+
 ## 0.1.0-alpha.3
 
 - Add optional native Home Assistant companion heartbeat.
