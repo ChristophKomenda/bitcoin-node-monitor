@@ -6,7 +6,9 @@
   ],
   "config_flow": true,
   "dependencies": [
-    "mqtt"
+    "http",
+    "mqtt",
+    "websocket_api"
   ],
   "documentation": "https://github.com/ChristophKomenda/bitcoin-node-monitor",
   "integration_type": "device",
