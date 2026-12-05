@@ -54,3 +54,36 @@ missing measurements, invalid counts, storage scope,
 snapshot integration and legacy discovery compatibility.
 
 Physical runtime validation remains a separate release gate.
+
+## Synchronization Intelligence
+
+Six additional diagnostic entities:
+
+| Entity | Purpose |
+| --- | --- |
+| Observed Block Rate | Average validated blocks per hour |
+| Sync Observation Duration | Continuous observation window |
+| Observed Backlog Trend | Header-to-block backlog direction |
+| Sync Progress Trend | Observed progress or height regression |
+| Adaptive Stall Assessment | Advisory initial-sync stall heuristic |
+| Sync Observation Quality | Learning, observed or unknown |
+
+Block rate requires at least five minutes of continuous
+observations. The adaptive stall assessment requires
+at least three observed advancement intervals.
+
+Observation windows reset after excessive sampling gaps,
+chain changes, uptime regressions, synchronization phase
+changes and height regressions.
+
+Block height regression does not prove corruption.
+Peer connectivity does not establish peer quality.
+The adaptive stall heuristic does not establish root cause.
+
+The existing fixed-threshold sync stall diagnostic
+remains unchanged. The new assessment is supplementary.
+
+No synchronization completion-time estimate is provided.
+No new RPC methods, external services or dependencies.
+
+Physical runtime validation remains pending.
