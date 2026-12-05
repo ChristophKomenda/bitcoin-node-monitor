@@ -37,6 +37,50 @@ SYNC_INTELLIGENCE_SENSORS = {
 INTELLIGENCE_SENSORS.update(SYNC_INTELLIGENCE_SENSORS)
 
 
+def observation_continuous(previous, state, now, max_gap):
+    """Require consecutive compatible node observations."""
+    import math
+
+    if not isinstance(previous, dict):
+        return False
+
+    before = previous.get("observed_at")
+    uptime_before = previous.get("uptime")
+    uptime_now = state.get("uptime_seconds")
+
+    if not (
+        type(before) in (float, int)
+        and abs(before) <= 1e15
+        and math.isfinite(before)
+        and type(now) in (float, int)
+        and abs(now) <= 1e15
+        and math.isfinite(now)
+        and type(uptime_before) is int
+        and type(uptime_now) is int
+        and uptime_before >= 0
+        and uptime_now >= 0
+        and previous.get("chain") == state.get("chain")
+        and previous.get("ibd")
+            is state.get("initial_download")
+    ):
+        return False
+
+    elapsed = now - before
+    uptime_delta = uptime_now - uptime_before
+
+    if not 0 < elapsed <= max_gap:
+        return False
+
+    if uptime_delta < 0:
+        return False
+
+    # Permit measurement jitter but reject substantial
+    # disagreement between elapsed time and node uptime.
+    tolerance = max(10, elapsed * 0.25)
+
+    return abs(uptime_delta - elapsed) <= tolerance
+
+
 def evaluate_sync_intelligence(
     state,
     previous,
@@ -148,11 +192,9 @@ def evaluate_sync_intelligence(
     elapsed = now - old_time
 
     if (
-        elapsed <= 0
-        or elapsed > max_gap
-        or uptime < old_uptime
-        or previous.get("chain") != chain
-        or previous.get("ibd") is not ibd
+        not observation_continuous(
+            previous, state, now, max_gap
+        )
     ):
         return result, current
 
@@ -195,15 +237,28 @@ def evaluate_sync_intelligence(
 
         observed_interval = now - last_advance
 
-        if old_interval is None:
-            current["advance_interval"] = observed_interval
-        else:
-            current["advance_interval"] = (
-                0.75 * old_interval
-                + 0.25 * observed_interval
+        # A long observed stall must not become
+        # the new normal block advancement interval.
+        existing_threshold = (
+            max(
+                900,
+                min(7200, old_interval * 4),
+                max_gap * 2,
             )
+            if old_interval is not None
+            else 900
+        )
 
-        current["advance_samples"] += 1
+        if observed_interval < existing_threshold:
+            if old_interval is None:
+                current["advance_interval"] = observed_interval
+            else:
+                current["advance_interval"] = (
+                    0.75 * old_interval
+                    + 0.25 * observed_interval
+                )
+
+            current["advance_samples"] += 1
         current["last_advance"] = now
 
     else:
@@ -266,6 +321,69 @@ def history_defaults(quality="disabled"):
         "intelligence_peer_connected_pct": None,
         "intelligence_recoveries": None,
     }
+
+
+def prepare_history_file(path):
+    """Prepare a private regular database in a trusted directory."""
+    import os
+    import stat
+
+    path = Path(path)
+
+    path.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+        mode=0o700,
+    )
+
+    directory = path.parent.stat()
+
+    if (
+        directory.st_uid != os.geteuid()
+        or directory.st_mode & 0o022
+    ):
+        raise OSError("Untrusted history directory")
+
+    # Reject unexpected SQLite sidecar file types.
+    for suffix in ("-journal", "-wal", "-shm"):
+        sidecar = Path(str(path) + suffix)
+
+        try:
+            info = sidecar.lstat()
+        except FileNotFoundError:
+            continue
+
+        if (
+            not stat.S_ISREG(info.st_mode)
+            or info.st_uid != os.geteuid()
+            or info.st_nlink != 1
+            or info.st_mode & 0o077
+        ):
+            raise OSError("Unsafe SQLite sidecar")
+
+    fd = os.open(
+        path,
+        os.O_CREAT
+        | os.O_RDWR
+        | os.O_NOFOLLOW
+        | os.O_NONBLOCK,
+        0o600,
+    )
+
+    try:
+        info = os.fstat(fd)
+
+        if (
+            not stat.S_ISREG(info.st_mode)
+            or info.st_uid != os.geteuid()
+            or info.st_nlink != 1
+        ):
+            raise OSError("Unsafe history database")
+
+        os.fchmod(fd, 0o600)
+
+    finally:
+        os.close(fd)
 
 
 def record_history(
@@ -347,6 +465,8 @@ def record_history(
             mode=0o700,
         )
 
+        prepare_history_file(path)
+
         connection = sqlite3.connect(
             path,
             timeout=2,
@@ -384,6 +504,9 @@ def record_history(
                 ORDER BY observed_at DESC
                 LIMIT 1
             """, (identity, chain)).fetchone()
+
+            if previous is not None and now < previous[0]:
+                return history_defaults("unknown")
 
             # Do not infer recovery after a long gap,
             # clock regression or duplicate observation.
@@ -753,6 +876,18 @@ def snapshot(
     last = previous.get('last', now)
     if previous.get('blocks') != blocks or previous.get('chain') != c['chain'] or not ibd or now < last:
         last = now
+    if not observation_continuous(
+        previous.get("sync_intelligence", {}),
+        {
+            "uptime_seconds": int(uptime),
+            "chain": c["chain"],
+            "initial_download": ibd,
+        },
+        now,
+        max_gap,
+    ):
+        last = now
+
     duration = (now-last)/60 if ibd else 0
     peers = int(n['connections'])
     state = dict(blocks=blocks, headers=headers, verification_progress=round(float(c['verificationprogress'])*100,4), peers=peers, inbound=int(n['connections_in']), outbound=int(n['connections_out']), disk_gib=round(int(c['size_on_disk'])/2**30,3), prune_height=c.get('pruneheight'), chain=c['chain'], version=n['subversion'], uptime_seconds=int(uptime), bytes_received_gib=round(int(t['totalbytesrecv'])/2**30,4), bytes_sent_gib=round(int(t['totalbytessent'])/2**30,4), initial_download=ibd, pruned=bool(c['pruned']), synchronized=not ibd and blocks>0 and 0<=headers-blocks<=1, no_peers=peers==0, sync_stalled_minutes=round(duration,1), sync_stalled=ibd and duration>=stall_minutes)
@@ -844,6 +979,7 @@ def main():
     rpc=RPC(o); base='bitcoin_node_monitor/'+node; previous={}
     signal.signal(signal.SIGTERM,lambda *_:STOP.set()); signal.signal(signal.SIGINT,lambda *_:STOP.set())
     while not STOP.is_set():
+        previous = {}
         client=mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,client_id='bnm_'+node)
         ready=threading.Event(); refresh=threading.Event(); refresh.set()
         def connected(c,u,f,rc,p):

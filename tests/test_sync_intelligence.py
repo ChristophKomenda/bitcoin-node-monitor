@@ -21,7 +21,7 @@ class SynchronizationTests(unittest.TestCase):
         state = {
             "blocks": 100,
             "headers": 200,
-            "uptime_seconds": 5000,
+            "uptime_seconds": 5000 + now - 1000,
             "chain": "main",
             "initial_download": True,
         }

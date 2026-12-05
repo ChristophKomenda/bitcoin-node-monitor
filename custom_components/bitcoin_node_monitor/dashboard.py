@@ -138,7 +138,6 @@ def build_entity_index(entries):
 def resolve_node(index, node):
     """Resolve registry identities without guessing entity IDs."""
     ident = node["identity"]
-    entry_id = node["entry_id"]
 
     if not (
         isinstance(ident, str)
@@ -231,8 +230,8 @@ def build_dashboard(nodes, entries):
     overview_cards = [{
         "type": "markdown",
         "content": (
-            "# " + PRODUCT + " Intelligence\\n\\n"
-            "**See. Understand. Act.**\\n\\n"
+            "# " + PRODUCT + '\n\n'
+            "**See. Understand. Act.**\n\n"
             "Inspect node health, synchronization, diagnostic "
             "evidence and advisory recommendations. "
             "Missing measurements are not evidence of healthy operation. "
@@ -275,7 +274,7 @@ def build_dashboard(nodes, entries):
         cards = [{
             "type": "markdown",
             "content": (
-                "## See. Understand. Act.\\n\\n"
+                "## See. Understand. Act.\n\n"
                 "Review observations before taking action. "
                 "Historical metrics require recorded data and "
                 "may be disabled or learning. "
@@ -338,7 +337,7 @@ def build_dashboard(nodes, entries):
 
         views.append({
             "title": title,
-            "path": "node-" + str(number),
+            "path": "node-" + node["entry_id"],
             "icon": "mdi:server",
             "cards": cards,
         })

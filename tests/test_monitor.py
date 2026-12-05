@@ -13,8 +13,34 @@ class Tests(unittest.TestCase):
         s,p=snapshot(Fake(),{},100,30)
         self.assertEqual(s['disk_gib'],1); self.assertTrue(s['no_peers']); self.assertFalse(s['synchronized']); self.assertIsNone(s['prune_height'])
     def test_stall(self):
-        _,p=snapshot(Fake(),{},100,30)
-        s,_=snapshot(Fake(),p,1900,30); self.assertTrue(s['sync_stalled'])
+        class AdvancingUptime(Fake):
+            uptime = 5000
+
+            def call(self, method):
+                if method == "uptime":
+                    return self.uptime
+                return super().call(method)
+
+        rpc = AdvancingUptime()
+        previous = {}
+
+        for elapsed in range(0, 1801, 60):
+            rpc.uptime = 5000 + elapsed
+
+            state, previous = snapshot(
+                rpc, previous, 100 + elapsed, 30
+            )
+
+        self.assertTrue(state["sync_stalled"])
+
+        rpc.uptime = 10000
+
+        state, previous = snapshot(
+            rpc, previous, 5100, 30
+        )
+
+        self.assertFalse(state["sync_stalled"])
+
     def test_discovery(self):
         c=list(configs('test','homeassistant',180)); self.assertEqual(len(c),19); self.assertEqual(len({x[1]['unique_id'] for x in c}),19)
     def test_http_opt_in(self):
