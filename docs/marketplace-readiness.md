@@ -2,7 +2,7 @@
 
 - Repository: ChristophKomenda/bitcoin-node-monitor
 - Integration domain: bitcoin_node_monitor
-- Current companion version: 0.2.0-beta.1
+- Current companion version: 0.2.0
 - Proposed stable product release: v0.2.0
 
 ## Release checklist

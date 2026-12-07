@@ -1,5 +1,7 @@
 # Bitcoin Node Monitor — Bitcoin Core Monitoring for Home Assistant
 
+
+
 **Local-first · Restricted RPC · MQTT discovery**
 
 Experimental Home Assistant OS app for monitoring an existing Bitcoin Core node.
