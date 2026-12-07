@@ -1,6 +1,5 @@
 # Bitcoin Node Monitor — Bitcoin Core Monitoring for Home Assistant
 
-> **Stable release preparation:** v0.2.0 is being prepared for HACS distribution. See GitHub Releases for currently available versions.
 
 
 **Local-first · Restricted RPC · MQTT discovery**
