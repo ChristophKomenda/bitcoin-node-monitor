@@ -1,6 +1,11 @@
 # Bitcoin Node Monitor — Bitcoin Core Monitoring for Home Assistant
 
 
+**Stable Home Assistant integration:** [Latest published release](https://github.com/ChristophKomenda/bitcoin-node-monitor/releases/latest). Development milestone notes below describe their respective historical versions.
+
+The Home Assistant companion and the HAOS application have independent release lifecycles. The companion's stable release does not imply a stable HAOS application release.
+
+
 
 **Local-first · Restricted RPC · MQTT discovery**
 
