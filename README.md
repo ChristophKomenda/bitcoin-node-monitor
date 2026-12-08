@@ -108,7 +108,7 @@ local-first open-source development.
 
 ## Native Home Assistant Companion
 
-An optional experimental native integration complements
+An optional native Home Assistant integration complements
 the existing Bitcoin Node Monitor application.
 
 - MQTT-based automatic discovery
@@ -124,4 +124,8 @@ The companion is strictly read-only.
 
 [Companion installation guide](docs/home-assistant-companion.md)
 
-Public HACS inclusion and runtime validation are pending.
+The companion supports HACS custom repository installation.
+Default catalog inclusion is not confirmed.
+Companion runtime was validated using synthetic MQTT fixtures
+in an isolated Home Assistant environment. Live Bitcoin RPC
+and full HAOS app validation remain separate requirements.
