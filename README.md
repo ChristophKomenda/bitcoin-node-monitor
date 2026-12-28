@@ -127,7 +127,7 @@ the existing Bitcoin Node Monitor application.
 All existing MQTT telemetry entities remain unchanged.
 The companion is strictly read-only.
 
-[Companion installation guide](docs/home-assistant-companion.md)
+[Companion installation guide](docs/home-assistant-companion.md) · [Domain migration for existing users](docs/home-assistant-companion.md#upgrading-from-v021-or-earlier)
 
 The companion supports HACS custom repository installation.
 Default catalog inclusion is not confirmed.

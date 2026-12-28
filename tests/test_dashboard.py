@@ -5,7 +5,7 @@ import pathlib
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / 'custom_components/bitcoin_node_monitor/dashboard.py'
+SCRIPT = ROOT / 'custom_components/ck_bitcoin_node_monitor/dashboard.py'
 
 spec = importlib.util.spec_from_file_location(
     "bitcoin_dashboard", SCRIPT
@@ -148,6 +148,15 @@ class DashboardTests(unittest.TestCase):
             "sensor.alpha_status",
             self.references(result),
         )
+
+    def test_core_domain_registry_entries_excluded(self):
+        entries = [
+            self.entry("node_status", "sensor.core_status", "bitcoin_node_monitor"),
+            self.entry("node_status", "sensor.custom_status", dashboard.DOMAIN),
+        ]
+        references = self.references(dashboard.build_dashboard(self.nodes, entries))
+        self.assertNotIn("sensor.core_status", references)
+        self.assertIn("sensor.custom_status", references)
 
     def test_local_storage_boundary(self):
         entries = [

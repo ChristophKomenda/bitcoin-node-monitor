@@ -1,5 +1,5 @@
 {
-  "domain": "bitcoin_node_monitor",
+  "domain": "ck_bitcoin_node_monitor",
   "name": "Bitcoin Node Monitor",
   "codeowners": [
     "@ChristophKomenda"
@@ -18,5 +18,5 @@
     "bitcoin_node_monitor/+/companion/heartbeat"
   ],
   "requirements": [],
-  "version": "0.2.1"
+  "version": "0.2.2"
 }

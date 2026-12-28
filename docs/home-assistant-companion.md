@@ -1,6 +1,6 @@
 # Bitcoin Node Monitor Companion
 
-Experimental native Home Assistant integration for the
+Native Home Assistant integration for the
 existing Bitcoin Node Monitor application.
 
 The companion complements the existing application and
@@ -25,6 +25,34 @@ Manual setup uses the node_id from the monitor configuration.
 The default node_id is bitcoin.
 
 Use a unique node ID for every monitor instance.
+
+## Upgrading from v0.2.1 or earlier
+
+v0.2.2 moves the custom integration to the unique Home Assistant
+domain `ck_bitcoin_node_monitor` to avoid a core-domain conflict.
+The MQTT wire protocol (including discovery topics, IDs and heartbeat)
+and the HAOS application are unchanged.
+
+1. Back up Home Assistant and note the node IDs, names, companion
+   entity IDs and any automations or dashboard references.
+2. Before upgrading, remove only the old custom companion config
+   entries from Devices & services. Do not remove the MQTT integration
+   or MQTT Discovery devices.
+3. Update the integration through HACS (or reinstall it as a custom
+   repository if needed). Verify that the old custom directory
+   `custom_components/bitcoin_node_monitor` is no longer present;
+   remove only that obsolete **custom** copy if necessary. Do not edit
+   Home Assistant Core or its built-in integration files.
+4. Restart Home Assistant, then add Bitcoin Node Monitor again using
+   the same node IDs (or accept MQTT discovery).
+5. Check the five companion diagnostics and update references to any
+   changed companion entity IDs. For the native dashboard, replace the
+   old resource URL with `/ck_bitcoin_node_monitor/strategy.js`, then
+   reload the browser. The strategy type is unchanged.
+
+Config entries, companion registry identities and historical entity
+references may change with the domain; there is no automatic migration.
+Existing MQTT Discovery entities keep their original identifiers.
 
 ## Additional diagnostics
 
@@ -86,11 +114,6 @@ heartbeat messages.
 
 ## Validation
 
-Experimental release.
-
-Unit tests, HACS validation and Hassfest validation are
-provided. Native integration runtime testing, multiple
-monitor instances, reload, timeout and HACS installation
-remain to be validated.
+Previous companion runtime validation used isolated Home Assistant and synthetic MQTT fixtures. The domain change requires fresh CI and targeted runtime/upgrade verification; live Bitcoin RPC and HAOS application validation remain separate.
 
 Public HACS catalog inclusion is pending.

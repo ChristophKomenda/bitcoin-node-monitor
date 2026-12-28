@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
-COMPONENT = ROOT / "custom_components/bitcoin_node_monitor"
+COMPONENT = ROOT / "custom_components/ck_bitcoin_node_monitor"
 
 
 def load(name, path):
