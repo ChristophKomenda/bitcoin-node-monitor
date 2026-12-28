@@ -4,7 +4,7 @@ import re
 
 
 PRODUCT = 'Remote Node Intelligence'
-DOMAIN = 'bitcoin_node_monitor'
+DOMAIN = 'ck_bitcoin_node_monitor'
 LOCAL = False
 
 GROUPS = (

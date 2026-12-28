@@ -15,7 +15,7 @@
 
         static async generate(config, hass) {
             return await hass.callWS({
-                type: "bitcoin_node_monitor/dashboard",
+                type: "ck_bitcoin_node_monitor/dashboard",
             });
         }
     }

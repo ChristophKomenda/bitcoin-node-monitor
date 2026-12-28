@@ -8,7 +8,7 @@ from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later
 
-from .const import DOMAIN, CONF_DEVICE_ID, PLATFORMS
+from .const import DOMAIN, CONF_DEVICE_ID, MQTT_PREFIX, PLATFORMS
 from .protocol import parse_heartbeat
 
 
@@ -38,7 +38,7 @@ async def async_setup_entry(hass, entry):
         raise ConfigEntryNotReady("MQTT is not ready")
 
     ident = entry.data[CONF_DEVICE_ID]
-    base = f"bitcoin_node_monitor/{ident}"
+    base = f"{MQTT_PREFIX}/{ident}"
     signal = f"{DOMAIN}_{entry.entry_id}"
 
     runtime = {

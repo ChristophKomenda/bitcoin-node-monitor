@@ -13,7 +13,7 @@ for exploring existing Bitcoin monitoring entities.
 4. In Settings > Dashboards > Resources, add the JavaScript
    module:
 
-   `/bitcoin_node_monitor/strategy.js`
+   `/ck_bitcoin_node_monitor/strategy.js`
 
    Advanced mode may be required to manage resources.
 
@@ -27,6 +27,8 @@ strategy:
 
 The exact dashboard creation interface depends on the
 Home Assistant version. Preserve existing dashboards.
+
+Existing users upgrading from v0.2.1 must update the resource URL to the new path above, then reload the browser. The strategy type stays unchanged. See the [companion migration guide](home-assistant-companion.md#upgrading-from-v021-or-earlier).
 
 ## Product experience
 

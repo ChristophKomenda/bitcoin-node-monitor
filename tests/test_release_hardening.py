@@ -19,7 +19,7 @@ def load(name, relative):
 
 
 product = load("hardening_product", 'bitcoin-node-monitor/monitor.py')
-dashboard = load("hardening_dashboard", 'custom_components/bitcoin_node_monitor/dashboard.py')
+dashboard = load("hardening_dashboard", 'custom_components/ck_bitcoin_node_monitor/dashboard.py')
 
 
 class HardeningTests(unittest.TestCase):

@@ -16,7 +16,7 @@ const context = {
 vm.createContext(context);
 
 const source = fs.readFileSync(
-    "custom_components/bitcoin_node_monitor/strategy.js",
+    "custom_components/ck_bitcoin_node_monitor/strategy.js",
     "utf8"
 );
 
@@ -39,7 +39,7 @@ assert.ok(strategy);
         callWS: async message => {
             assert.equal(
                 message.type,
-                "bitcoin_node_monitor/dashboard"
+                "ck_bitcoin_node_monitor/dashboard"
             );
             return {views: []};
         },
