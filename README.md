@@ -16,6 +16,29 @@ No bundled blockchain, wallet, mining, Docker socket or node lifecycle managemen
 
 [![Add repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FChristophKomenda%2Fbitcoin-node-monitor)
 
+## Install the Home Assistant integration (HACS)
+
+The **Bitcoin Node Monitor app** collects data from your existing Bitcoin Core
+node and publishes it via MQTT. The **HACS integration** is its optional,
+read-only Home Assistant companion — it does not run or replace the app.
+
+**Before you start:** Home Assistant 2026.6 or newer, a configured MQTT
+integration, and the monitor app (0.1.0-alpha.3 or later) running and connected
+to your node and MQTT broker. See [app setup](#getting-started).
+
+1. In HACS, search for **Bitcoin Node Monitor** and download the integration.
+2. Restart Home Assistant.
+3. Open **Settings → Devices & services**, then accept the discovered monitor
+   or select **Add integration → Bitcoin Node Monitor**.
+4. If adding manually, enter the app's configured node ID (default: `bitcoin`).
+   Check that the companion's heartbeat and telemetry diagnostics update.
+
+[Full companion setup and requirements](docs/home-assistant-companion.md) ·
+[Upgrading from v0.2.1 or earlier](docs/home-assistant-companion.md#upgrading-from-v021-or-earlier)
+
+The integration has been accepted into the [HACS default catalog](https://github.com/hacs/default/pull/16389).
+If it is not visible yet, allow the catalog to refresh.
+
 ## Remote Node Intelligence
 
 **See. Understand. Act.**
@@ -44,7 +67,8 @@ through a native Home Assistant dashboard.
 
 | Your situation | Recommended path |
 | --- | --- |
-| Existing Bitcoin Core node and HAOS | [Getting started](#getting-started) |
+| Existing Bitcoin Core node and HAOS | [Set up the monitor app](#getting-started) |
+| Monitor app already running | [Install the Home Assistant integration](#install-the-home-assistant-integration-hacs) |
 | Need to deploy a node first | [Bitcoin Pi Node](https://github.com/ChristophKomenda/bitcoin-pi-node) |
 | Working host-side MQTT publisher | Keep it unless you need this separate workflow |
 
@@ -122,15 +146,15 @@ the existing Bitcoin Node Monitor application.
 - RPC warmup detection
 - Multiple monitor configuration support
 - English and German translations
-- HACS-compatible installation structure
+- HACS default catalog inclusion
 
 All existing MQTT telemetry entities remain unchanged.
 The companion is strictly read-only.
 
 [Companion installation guide](docs/home-assistant-companion.md) · [Domain migration for existing users](docs/home-assistant-companion.md#upgrading-from-v021-or-earlier)
 
-The companion supports HACS custom repository installation.
-Default catalog inclusion is not confirmed.
+The companion is included in the HACS default catalog.
+[Install the integration](#install-the-home-assistant-integration-hacs).
 Companion runtime was validated using synthetic MQTT fixtures
 in an isolated Home Assistant environment. Live Bitcoin RPC
 and full HAOS app validation remain separate requirements.

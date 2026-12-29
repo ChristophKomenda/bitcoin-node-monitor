@@ -16,10 +16,12 @@ MQTT Discovery entities. It does not replace them.
 ## Installation
 
 1. Install or update the Bitcoin Node Monitor application.
-2. Configure its restricted Bitcoin RPC connection.
-3. Add this repository as a custom integration in HACS.
-4. Install the companion and restart Home Assistant.
-5. Confirm the discovered monitor in Devices & services.
+2. Configure its restricted Bitcoin RPC connection and MQTT broker,
+   then start the app. It must remain running for fresh telemetry.
+3. In HACS, search for **Bitcoin Node Monitor** and download the integration.
+4. Restart Home Assistant.
+5. Open **Settings → Devices & services** and accept the discovered monitor,
+   or select **Add integration → Bitcoin Node Monitor**.
 
 Manual setup uses the node_id from the monitor configuration.
 The default node_id is bitcoin.
@@ -116,4 +118,5 @@ heartbeat messages.
 
 Previous companion runtime validation used isolated Home Assistant and synthetic MQTT fixtures. The domain change requires fresh CI and targeted runtime/upgrade verification; live Bitcoin RPC and HAOS application validation remain separate.
 
-Public HACS catalog inclusion is pending.
+The integration was accepted into the [HACS default catalog](https://github.com/hacs/default/pull/16389).
+If it is not visible yet, allow the catalog to refresh.
