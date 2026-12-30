@@ -13,6 +13,7 @@ Experimental Home Assistant OS app for monitoring an existing Bitcoin Core node.
 No bundled blockchain, wallet, mining, Docker socket or node lifecycle management.
 
 [![CI](https://github.com/ChristophKomenda/bitcoin-node-monitor/actions/workflows/validate.yml/badge.svg)](https://github.com/ChristophKomenda/bitcoin-node-monitor/actions/workflows/validate.yml)
+[![HACS & Hassfest](https://github.com/ChristophKomenda/bitcoin-node-monitor/actions/workflows/home-assistant.yml/badge.svg?branch=main)](https://github.com/ChristophKomenda/bitcoin-node-monitor/actions/workflows/home-assistant.yml)
 
 [![Open in HACS / Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ChristophKomenda&repository=bitcoin-node-monitor&category=integration)
 
