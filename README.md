@@ -14,6 +14,14 @@ No bundled blockchain, wallet, mining, Docker socket or node lifecycle managemen
 
 [![CI](https://github.com/ChristophKomenda/bitcoin-node-monitor/actions/workflows/validate.yml/badge.svg)](https://github.com/ChristophKomenda/bitcoin-node-monitor/actions/workflows/validate.yml)
 
+[![Open in HACS / Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ChristophKomenda&repository=bitcoin-node-monitor&category=integration)
+
+**Bitcoin Node Monitor** is included in the [HACS default catalog](https://github.com/hacs/default/pull/16389). HACS installs the optional read-only companion; it requires the monitor app connected to an existing Bitcoin Core node and MQTT.
+
+[Companion setup](#install-the-home-assistant-integration-hacs) · [Monitor app setup](#getting-started)
+
+**Install the separate experimental HAOS monitor app:**
+
 [![Add repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FChristophKomenda%2Fbitcoin-node-monitor)
 
 ## Install the Home Assistant integration (HACS)
